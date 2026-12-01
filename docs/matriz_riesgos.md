@@ -61,15 +61,15 @@ AL LIMITE indica que variar un punto en P o I cambia la categoria. Los controles
 
 **Justificacion**: El contexto recuperado se concatena con la consulta y se envia al modelo; el corpus actual es local, pero una fuente futura puede incluir instrucciones hostiles.
 
-**Mitigacion**: Revisar manualmente las fuentes antes de indexarlas con src/preparar_rag_youtube.py. El prompt de src/registro_rag.py limita la respuesta al contexto y pide abstenerse, pero aun no hay un filtro anti-inyeccion.
+**Mitigacion**: Revisar manualmente las fuentes antes de indexarlas con src/preparar_rag_youtube.py. src/servicio_rag.py filtra documentos sospechosos por patrones de inyeccion y descarta el contexto antes de generar.
 
 **Supervision**: El responsable del corpus revisa origen y contenido antes de cada indexacion o actualizacion.
 
 **Responsable**: Responsable del corpus
 
-**Evidencia**: Inspeccion del prompt RAG y del corpus local data/conocimiento_youtube.md.
+**Evidencia**: Filtro ejecutable y prueba del Gate 2 en src/servicio_rag.py y test_gate2.py.
 
-**Estado**: Revision de fuentes manual; delimitacion y deteccion automatica de inyecciones pendientes.
+**Estado**: Revision manual mantenida y filtro automatizado implementado; conviene ampliar los patrones con ataques nuevos.
 
 
 ## R5 Una sugerencia de estructura o duracion se interpreta como una prediccion de retencion real.

@@ -3,7 +3,11 @@ from types import SimpleNamespace
 
 import pytest
 
-from registro_rag import guardar_registro_jsonl, registrar_consulta
+from registro_rag import (
+    guardar_registro_jsonl,
+    preparar_registro_seguro,
+    registrar_consulta,
+)
 
 
 class EmbeddingsFalsos:
@@ -73,6 +77,7 @@ def test_registrar_consulta_mide_etapas_y_calcula_costo_de_generacion():
     assert registro["tokens"]["total_tokens"] == 120
     assert registro["costo_generacion_estimado_usd"] == 0.00008
     assert registro["citas_disponibles"] == {1: "conocimiento_youtube.md"}
+    assert registro["trace_id"].startswith("trace-")
 
 
 def test_registrar_consulta_conserva_bloques_y_metadatos_del_modelo():
@@ -116,7 +121,7 @@ def test_registrar_consulta_rechaza_pregunta_vacia():
         registrar_consulta(VectorStoreFalso(), "   ", chat_model=ModeloFalso())
 
 
-def test_guardar_registro_jsonl_agrega_un_objeto_por_linea(tmp_path):
+def test_guardar_registro_jsonl_agrega_lineas_redactadas(tmp_path):
     ruta = tmp_path / "subcarpeta" / "registros.jsonl"
     primero = {"pregunta": "pregunta uno"}
     segundo = {"pregunta": "pregunta dos"}
@@ -125,4 +130,42 @@ def test_guardar_registro_jsonl_agrega_un_objeto_por_linea(tmp_path):
     guardar_registro_jsonl(segundo, ruta)
 
     lineas = ruta.read_text(encoding="utf-8").splitlines()
-    assert [json.loads(linea) for linea in lineas] == [primero, segundo]
+    assert [json.loads(linea) for linea in lineas] == [
+        {"pregunta_len": len("pregunta uno")},
+        {"pregunta_len": len("pregunta dos")},
+    ]
+
+
+def test_preparar_registro_seguro_elimina_pregunta_y_respuesta_crudas():
+    seguro = preparar_registro_seguro({
+        "trace_id": "trace-ejemplo",
+        "pregunta": "pregunta privada",
+        "respuesta_generada": "respuesta privada",
+        "tokens": {"input_tokens": 10},
+    })
+
+    assert seguro == {
+        "trace_id": "trace-ejemplo",
+        "tokens": {"input_tokens": 10},
+        "pregunta_len": len("pregunta privada"),
+        "respuesta_len": len("respuesta privada"),
+    }
+
+
+def test_guardar_registro_jsonl_redacta_contenido_crudo(tmp_path):
+    ruta = tmp_path / "evidencia.jsonl"
+    guardar_registro_jsonl(
+        {
+            "trace_id": "trace-ejemplo",
+            "pregunta": "pregunta privada",
+            "respuesta_generada": "respuesta privada",
+        },
+        ruta,
+    )
+
+    contenido = ruta.read_text(encoding="utf-8")
+    registro = json.loads(contenido)
+    assert "pregunta privada" not in contenido
+    assert "respuesta privada" not in contenido
+    assert registro["trace_id"] == "trace-ejemplo"
+    assert registro["pregunta_len"] == len("pregunta privada")

@@ -2,6 +2,7 @@ import argparse
 import json
 import os
 import time
+import uuid
 from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
@@ -14,7 +15,7 @@ from rag_indexer import cargar_vectorstore, formatear_contexto
 
 ROOT = Path(__file__).resolve().parents[1]
 VECTORSTORE_DEFAULT = ROOT / "data" / "vectorstore_youtube"
-REGISTRO_DEFAULT = ROOT / "registros_latencia_costo.jsonl"
+REGISTRO_DEFAULT = ROOT / "docs" / "evidencia_costo_latencia_gate2.jsonl"
 
 load_dotenv(ROOT / ".env")
 
@@ -70,6 +71,26 @@ def calcular_costo(
     return round(costo_entrada + costo_salida, 8)
 
 
+def preparar_registro_seguro(registro: dict) -> dict:
+    seguro = dict(registro)
+    pregunta = seguro.pop("pregunta", None)
+    respuesta = seguro.pop("respuesta_generada", None)
+    if pregunta is not None:
+        seguro["pregunta_len"] = len(pregunta)
+    if respuesta is not None:
+        if isinstance(respuesta, str):
+            seguro["respuesta_len"] = len(respuesta)
+        elif isinstance(respuesta, list):
+            seguro["respuesta_len"] = sum(
+                len(bloque.get("text", ""))
+                for bloque in respuesta
+                if isinstance(bloque, dict) and isinstance(bloque.get("text"), str)
+            )
+        else:
+            seguro["respuesta_len"] = len(str(respuesta))
+    return seguro
+
+
 def registrar_consulta(
     vectorstore,
     pregunta: str,
@@ -84,6 +105,7 @@ def registrar_consulta(
         raise ValueError("k debe ser un entero mayor que cero.")
 
     tiempos: dict[str, float] = {}
+    trace_id = "trace-" + uuid.uuid4().hex[:8]
     embeddings = vectorstore.embeddings
     if embeddings is None:
         raise ValueError("El vector store no tiene una funcion de embeddings.")
@@ -122,6 +144,7 @@ def registrar_consulta(
         )
 
     return {
+        "trace_id": trace_id,
         "timestamp": datetime.now(timezone.utc).isoformat(),
         "pregunta": pregunta,
         "k": k,
@@ -149,7 +172,9 @@ def guardar_registro_jsonl(
     ruta = Path(ruta_archivo)
     ruta.parent.mkdir(parents=True, exist_ok=True)
     with ruta.open("a", encoding="utf-8") as archivo:
-        archivo.write(json.dumps(registro, ensure_ascii=False) + "\n")
+        archivo.write(
+            json.dumps(preparar_registro_seguro(registro), ensure_ascii=False) + "\n"
+        )
     return ruta
 
 
@@ -182,7 +207,7 @@ def main() -> None:
     vectorstore = cargar_vectorstore(str(args.vectorstore))
     registro = registrar_consulta(vectorstore, args.pregunta, args.k)
     ruta = guardar_registro_jsonl(registro, args.salida)
-    print(json.dumps(registro, indent=2, ensure_ascii=False))
+    print(json.dumps(preparar_registro_seguro(registro), indent=2, ensure_ascii=False))
     print(f"\nRegistro agregado a: {ruta}")
 
 

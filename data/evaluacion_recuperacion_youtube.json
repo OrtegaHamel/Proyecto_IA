@@ -1,0 +1,60 @@
+[
+  {
+    "id": "preproduccion",
+    "pregunta": "¿Qué decisiones conviene definir antes de redactar un video?",
+    "fragmentos_relevantes": [
+      "Antes de redactar un video, define el tema"
+    ]
+  },
+  {
+    "id": "limites_preproduccion",
+    "pregunta": "¿La preproducción garantiza visualizaciones o buenos resultados?",
+    "fragmentos_relevantes": [
+      "Antes de redactar un video, define el tema",
+      "esas decisiones; no garantiza visualizaciones"
+    ]
+  },
+  {
+    "id": "estructura_guion",
+    "pregunta": "¿Qué partes puede incluir una estructura útil para el guion?",
+    "fragmentos_relevantes": [
+      "Una estructura util puede incluir un gancho inicial"
+    ]
+  },
+  {
+    "id": "estimacion_retencion",
+    "pregunta": "¿Una estimación de palabras por minuto mide la retención real?",
+    "fragmentos_relevantes": [
+      "Una estimacion basada en palabras por minuto es orientativa"
+    ]
+  },
+  {
+    "id": "titulos_seo",
+    "pregunta": "¿Cómo se recomienda redactar títulos e integrar palabras clave?",
+    "fragmentos_relevantes": [
+      "Propone titulos claros y atractivos"
+    ]
+  },
+  {
+    "id": "descripcion_etiquetas",
+    "pregunta": "¿La descripción y las etiquetas garantizan un CTR o crecimiento?",
+    "fragmentos_relevantes": [
+      "Propone titulos claros y atractivos",
+      "tema del video, pero ninguna recomendacion garantiza"
+    ]
+  },
+  {
+    "id": "medir_retencion",
+    "pregunta": "¿Cuándo se conoce la retención real de un video?",
+    "fragmentos_relevantes": [
+      "La retencion real solo se conoce despues de publicar"
+    ]
+  },
+  {
+    "id": "no_inventar_metricas",
+    "pregunta": "¿Qué debe evitar inventar el copiloto sobre el rendimiento?",
+    "fragmentos_relevantes": [
+      "sus analiticas. No inventes metricas, tendencias ni resultados."
+    ]
+  }
+]

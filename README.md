@@ -98,6 +98,40 @@ Las ejecuciones consumen solicitudes de tu cuenta de Gemini y pueden generar cos
 
 La version activa y la ultima decision de supervision se guardan en `.local/`, que no se sube a Git. Las trazas del agente y del medidor RAG contienen entradas y respuestas; mantenlas locales y no las compartas con datos reales sin revisarlas.
 
+## Gate 2: corrida final
+
+Antes de ejecutar el servicio completo, verifica el entorno y el índice persistido:
+
+```powershell
+.\.venv\Scripts\python.exe verificar_entorno.py
+```
+
+Si el verificador indica que el índice no existe o está vacío, ejecuta `src\preparar_rag_youtube.py` una sola vez y vuelve a verificar. No ejecutes el preparador si ya existe un índice: se detiene intencionalmente para evitar duplicar fragmentos. Si tu entorno virtual se llama `venv`, reemplaza `.venv` por `venv` en los comandos.
+
+Ejecuta una versión simulada sin consumir la API:
+
+```powershell
+.\.venv\Scripts\python.exe src\servicio_rag.py
+.\.venv\Scripts\python.exe test_gate2.py
+```
+
+Mide la precisión y exhaustividad de la recuperación sobre el corpus propio:
+
+```powershell
+.\.venv\Scripts\python.exe -m src.evaluador_rag_youtube
+```
+
+El benchmark de ocho preguntas y sus fragmentos relevantes está en `data/evaluacion_recuperacion_youtube.json`. El comando consulta el índice persistido con Gemini Embeddings y genera `docs/evaluacion_recuperacion_youtube.md`; puede consumir solicitudes de embedding. Si cambias o reconstruyes el índice, vuelve a ejecutar la evaluación para actualizar la evidencia.
+
+Ejecuta el pipeline real y una consulta medible:
+
+```powershell
+.\.venv\Scripts\python.exe src\servicio_rag.py "¿Qué caracteriza a un buen título para YouTube?" --real --k 3
+.\.venv\Scripts\python.exe src\registro_rag.py "¿Qué caracteriza a un buen título para YouTube?" --k 3
+```
+
+`servicio_rag.py` reúne recuperación persistida, citación, filtro de prompt injection, trazas sin texto crudo y supervisión humana con `interrupt()`/`Command`. `test_gate2.py` verifica las cuatro condiciones no compensables. `verificar_entorno.py` confirma dependencias, clave e índice.
+
 ## Flujo RAG: preparación y medición
 
 El flujo de prueba del Copiloto de YouTube usa `data/conocimiento_youtube.md` como corpus y almacena el índice Chroma local en `data/vectorstore_youtube/` (no se sube a Git). Configura `.env` con tu llave antes de indexar:
@@ -106,7 +140,7 @@ El flujo de prueba del Copiloto de YouTube usa `data/conocimiento_youtube.md` co
 .\.venv\Scripts\python.exe src\preparar_rag_youtube.py
 ```
 
-Mide consultas reales de una en una. Cada ejecución agrega una línea JSONL a `registros_latencia_costo.jsonl`:
+Mide consultas reales de una en una. Cada ejecución agrega una línea JSONL a `docs/evidencia_costo_latencia_gate2.jsonl`:
 
 ```powershell
 .\.venv\Scripts\python.exe src\registro_rag.py "¿Qué es la retención de audiencia?" --k 3
@@ -115,7 +149,9 @@ Mide consultas reales de una en una. Cada ejecución agrega una línea JSONL a `
 .\.venv\Scripts\python.exe src\registro_rag.py "¿Qué caracteriza a un buen título para YouTube?" --k 6
 ```
 
-Estas consultas cubren tres preguntas del conjunto de evaluación de `src/precision.py` y repiten la del título con `k=6` para compararla con `k=3`. El registro desglosa `embed`, `busqueda`, `armado_prompt` y `generacion`, junto con la latencia total, las citas y los tokens que devuelve Gemini. Para estimar el costo de generación, completa `GEMINI_INPUT_USD_PER_1M` y `GEMINI_OUTPUT_USD_PER_1M` en `.env` con las tarifas vigentes para el modelo indicado en `RAG_CHAT_MODEL`; si no se configuran, el costo queda como `null`. El adaptador de embeddings no expone aquí el uso de tokens de la consulta, por lo que este costo no incluye el embedding.
+El registro desglosa `embed`, `busqueda`, `armado_prompt` y `generacion`, junto con la latencia total, las citas, el `trace_id` y los tokens que devuelve Gemini. El JSONL guarda longitudes, no el texto crudo de la pregunta ni de la respuesta. Para estimar el costo de generación, completa `GEMINI_INPUT_USD_PER_1M` y `GEMINI_OUTPUT_USD_PER_1M` en `.env` con las tarifas vigentes para el modelo indicado en `RAG_CHAT_MODEL`; si no se configuran, el costo queda como `null`. El adaptador de embeddings no expone aquí el uso de tokens de la consulta, por lo que este costo no incluye el embedding.
+
+El archivo histórico `registros_latencia_costo.jsonl` puede contener preguntas y respuestas crudas de ejecuciones anteriores. Revísalo y no lo compartas sin verificar que no incluya información sensible.
 
 La primera vez crea el índice con llamadas reales al servicio de embeddings. El script evita agregar chunks de nuevo si ya hay un índice en la ruta elegida. Las consultas de medición también llaman a Gemini y no se ejecutan automáticamente durante las pruebas unitarias.
 

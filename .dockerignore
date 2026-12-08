@@ -1,0 +1,17 @@
+.git
+.venv
+venv
+env
+__pycache__
+**/__pycache__
+*.py[cod]
+.pytest_cache
+.local
+.env
+**/.env
+*.log
+tests
+docs
+data/vectorstore_youtube
+**/cadena.py
+**/contratos.py
